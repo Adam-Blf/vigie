@@ -35,7 +35,7 @@ def lint(_: Sequence[str]) -> int:
 
 @task
 def typecheck(_: Sequence[str]) -> int:
-    return run(py("mypy", "src"))
+    return run(py("mypy", "src")) or run(py("mypy", "--strict", "scripts"))
 
 
 @task

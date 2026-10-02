@@ -68,6 +68,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# Lets tests import the standalone CI scripts under scripts/ by module name.
+pythonpath = ["scripts"]
 
 [tool.coverage.run]
 source = ["src"]
