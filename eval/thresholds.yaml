@@ -53,7 +53,28 @@ dense_embedding:
   split: dev
   max_parity_gap: 0.0001
   max_size_ratio: 0.5
-  max_pod_rss_mib: 950
+  # Memory part rewritten on 2026-10-08 (ADR 0004, option D decided by Adam), before the
+  # final measurement of the stack. The models leave the API pods for one shared
+  # vigie-models service, so max_pod_rss_mib (950, one API pod holding every model) no
+  # longer describes any pod. The quality part above (floors, parity, size) is unchanged.
+  # The memory part holds only if, in Linux containers after 20 warm POST /v1/ask with the
+  # fake LLM (docker stats, cgroup v2 memory.peak):
+  #   - an API pod stays under api_pod_max_mib at rest, and its cgroup peak under the
+  #     limit api_pod_limit_mib written in deploy/k8s (measured 113 MiB, peak 177, on
+  #     2026-10-07 in docs/memory-options.md);
+  #   - a vigie-models pod stays under models_pod_max_mib at rest, and its cgroup peak
+  #     under models_pod_limit_mib (measured 951 MiB, peak 1085, the same day);
+  #   - the stack at its peak, api_pods API pods and models_replicas vigie-models pods
+  #     counted with the other components of docs/architecture.md, stays under
+  #     stack_peak_max_gb.
+  memory:
+    api_pod_max_mib: 192
+    api_pod_limit_mib: 256
+    models_pod_max_mib: 1100
+    models_pod_limit_mib: 1280
+    api_pods: 3
+    models_replicas: 2
+    stack_peak_max_gb: 8.5
   # Measured on 2026-10-07 (docs/proofs/J8/eval/pod-rss.txt): parity, size, recall@5 0.809
   # and MRR 0.655 pass, the pod holds 1019 MiB, so the rule above fails on memory alone.
   # Option 1, written the same day before any measurement of it: same model and same int8
@@ -63,7 +84,8 @@ dense_embedding:
   # asks of docs/proofs/J8/eval/pod_rss.py is under max_pod_rss_mib above, and the p95 of
   # POST /v1/ask in that same run (fake LLM) stays under max_ask_p95_ms (load.p95_ms).
   # Measured the same day: 1014 MiB, 5 MiB of gain, so option 1 fails too and the flag was
-  # removed from the code (docs/proofs/J8/eval/pod-rss.txt). MiniLM int8 stays deployed.
+  # removed from the code (docs/proofs/J8/eval/pod-rss.txt). MiniLM int8 stayed deployed
+  # until the shared model service of 2026-10-08.
   low_memory_sessions:
     env: VIGIE_ONNX_LOW_MEMORY
     max_ask_p95_ms: 500

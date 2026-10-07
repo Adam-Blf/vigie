@@ -147,6 +147,24 @@ branche dense ; d'ici là, la `limit` de 640 Mio du manifeste de l'API est trop 
 le canary doit rester à 2 pods d'API au plus. Les options chiffrées pour en sortir, mesurées en
 conteneurs Linux, sont dans [memory-options.md](memory-options.md).
 
+#### Budget après l'ADR 0004 (service de modèles partagé)
+
+Adam a retenu le 8 octobre 2026 l'option D de [memory-options.md](memory-options.md)
+([ADR 0004](adr/0004-shared-model-service.md)) : les modèles quittent les pods de l'API
+pour un service `vigie-models` partagé. Budget écrit **avant** la mesure finale de la pile,
+à partir des mesures du 7 octobre et de la règle `dense_embedding.memory` de
+`eval/thresholds.yaml` :
+
+| Composant | Mesuré le 7 octobre (repos, pic cgroup) | `requests` | `limits` | Répliques |
+|---|---|---|---|---|
+| API sans modèle | 113 Mio, 177 Mio | 128Mi | 256Mi | 3 au plus (HPA 2 plus 1 canary) |
+| `vigie-models`, e5-base int8 par canal et DeBERTa int8 | 951 Mio, 1 085 Mio | 1024Mi | 1280Mi | 2, `PodDisruptionBudget` à 1 |
+| Job d'ingestion, indexation e5-base | 4,3 Gio en lot de 32 (relevé ponctuel) | fixé après mesure en lot réduit | fixé après mesure | 1, ponctuel |
+| **Pile au pic** | **8,02 Go** estimés avec 3 pods d'API et 2 répliques | | | plafond 8,5 Go |
+
+La mesure finale, en conteneurs Linux après 20 questions, est dans la section suivante une
+fois faite ; elle juge la règle telle qu'elle est écrite ici.
+
 ### Conteneurs Docker (J7)
 
 | Image | Base épinglée par digest | Taille | Utilisateur | Écritures |
