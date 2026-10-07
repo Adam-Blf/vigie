@@ -8,6 +8,10 @@ les notes reprennent la section correspondante.
 
 ### Added
 
+- `docs/memory-options.md` : mesures, en conteneurs Linux, des options mémoire du pod de
+  l'API (statu quo J7 978 Mio, MiniLM int8 832 Mio, e5-base int8 992 Mio, réglages ONNX
+  Runtime et allocateur sans effet, service de modèles partagé à 113 Mio par pod d'API),
+  avec leurs arbitrages ; sorties et sondes dans `docs/proofs/J8/memory-options/`.
 - `vigie-quant export` quantifie avec une échelle par canal de sortie (`--per-tensor` rend
   l'export du J12). e5-base int8 ne perd plus que 2,1 points de recall@5 sur `dev`.
 - `docs/proofs/J8/eval/pod_rss.py` mesure la mémoire du pod de l'API entier (garde-fou,
