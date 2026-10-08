@@ -12,9 +12,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from vigie.config import Settings
-from vigie.drift.embedder import Embedder, FastEmbedEmbedder
+from vigie.drift.embedder import Embedder, FastEmbedEmbedder, SearchDense
 from vigie.drift.reference import ReferenceSet
 from vigie.drift.sources import load_passages, load_questions
+from vigie.retrieval.embeddings import FastEmbedEmbedder as SearchEmbedder
 
 
 def _parser(settings: Settings) -> argparse.ArgumentParser:
@@ -27,7 +28,9 @@ def _parser(settings: Settings) -> argparse.ArgumentParser:
     )
     build.add_argument("--reference-out", type=Path, default=settings.drift_reference_path)
     build.add_argument("--anchors-out", type=Path, default=settings.drift_anchors_path)
-    build.add_argument("--model", default=settings.dense_model)
+    build.add_argument(
+        "--model", default=None, help="a fastembed model; by default the search embedder itself"
+    )
     return parser
 
 
@@ -50,12 +53,23 @@ def main(
 
     questions, question_source = load_questions(args.questions, base)
     passages, passage_sources = load_passages(args.corpus, base)
-    model = embedder if embedder is not None else FastEmbedEmbedder(args.model)
+    anchors: Embedder | None = None
+    if embedder is not None:
+        model = embedder
+    elif args.model:
+        model = FastEmbedEmbedder(args.model)
+    else:
+        # EN: the embedder of the search, e5 prefixes and int8 export included (ADR 0004).
+        # FR : l'embedder de la recherche, préfixes e5 et export int8 compris (ADR 0004).
+        search = SearchEmbedder.from_settings(settings)
+        model = SearchDense(search, as_queries=True)
+        anchors = SearchDense(search, as_queries=False)
     reference = ReferenceSet.from_texts(
         model,
         questions=questions,
         anchor_texts=[passage.text for passage in passages],
         anchor_groups=[passage.regulation for passage in passages],
+        anchor_embedder=anchors,
     )
     reference_out = base / args.reference_out
     anchors_out = base / args.anchors_out

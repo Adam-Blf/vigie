@@ -42,7 +42,7 @@ def test_corpus_defaults_stay_polite_and_on_https() -> None:
     assert settings.cellar_base_url.startswith("https://publications.europa.eu/")
     assert settings.eurlex_base_url.startswith("https://eur-lex.europa.eu/")
     assert settings.corpus_min_interval_s == 1.0
-    assert settings.corpus_split_words == 1200
+    assert settings.corpus_split_words == 350
     assert "vigie" in settings.corpus_user_agent
 
 

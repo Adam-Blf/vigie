@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     # Pins the collection instead of deriving it from the corpus on disk. A pod that has no
     # corpus, the API, needs it; the release bundle carries the name.
     qdrant_collection: str | None = None
-    dense_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    # Configuration o of docs/evaluation.md, deployed by ADR 0004: e5-base, int8 per channel,
+    # 512-token window, 350-word chunks, dense weight 3, BM25 left out of English questions.
+    dense_model: str = "intfloat/multilingual-e5-base"
     sparse_model: str = "Qdrant/bm25"
     # The BM25 stemmer and stop words must match the language of the corpus.
     sparse_language: str = "french"
@@ -79,7 +81,9 @@ class Settings(BaseSettings):
     corpus_backoff_s: float = Field(default=2.0, gt=0.0)
     corpus_timeout_s: float = 60.0
     corpus_max_redirects: int = 5
-    corpus_split_words: int = Field(default=1200, ge=50)
+    # 350 words is about the 512-token window of e5-base: a longer article is cut before
+    # the model stops reading it (runs k and l of docs/evaluation.md).
+    corpus_split_words: int = Field(default=350, ge=50)
 
     # LLM
     llm_provider: LLMProvider = "ollama"
@@ -265,8 +269,11 @@ class Settings(BaseSettings):
     dense_variant: DenseVariant = "int8"
     # Pinned commit of the Hugging Face repository, so an upstream push cannot change the
     # weights the study measured.
-    dense_model_revision: str = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
-    dense_max_tokens: int = Field(default=128, ge=8, le=512)
+    dense_model_revision: str = "d128750597153bb5987e10b1c3493a34e5a4502a"
+    dense_max_tokens: int = Field(default=512, ge=8, le=512)
+    # Texts per ONNX run of the dense encoder. Activations grow with batch x window^2: at 32
+    # texts of 512 tokens the e5-base indexing job reached 4.3 GiB (docs/memory-options.md).
+    dense_batch_size: int = Field(default=4, ge=1, le=64)
     quant_dir: Path = Path("data/quant")
     quant_warmup_queries: int = Field(default=5, ge=0)
     quant_latency_passes: int = Field(default=3, ge=1)

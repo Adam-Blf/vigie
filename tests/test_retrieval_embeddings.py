@@ -12,6 +12,10 @@ from vigie.retrieval.embeddings import FastEmbedEmbedder, SparseVector, embeddin
 
 DENSE = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
+# EN: a model fastembed lists itself, so the stubs need no custom registration.
+# FR : un modèle que fastembed connaît déjà, les bouchons n'ont rien à enregistrer.
+MINILM = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
 
 class StubDense:
     """Stands in for fastembed.TextEmbedding: numpy rows, like the real one."""
@@ -96,6 +100,7 @@ def test_from_settings_passes_models_language_and_cache(
         embedding_cache_dir=tmp_path,
         sparse_language="english",
         dense_variant="fp32",
+        dense_model=MINILM,
     )
 
     embedder = FastEmbedEmbedder.from_settings(settings)
@@ -110,6 +115,8 @@ def test_from_settings_passes_models_language_and_cache(
 def test_no_cache_dir_lets_fastembed_choose(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(fastembed, "TextEmbedding", StubDense)
     monkeypatch.setattr(fastembed, "SparseTextEmbedding", StubSparse)
-    embedder = FastEmbedEmbedder.from_settings(Settings(_env_file=None, dense_variant="fp32"))
+    embedder = FastEmbedEmbedder.from_settings(
+        Settings(_env_file=None, dense_variant="fp32", dense_model=MINILM)
+    )
     assert isinstance(embedder._dense, StubDense)
     assert embedder._dense.cache_dir is None

@@ -159,3 +159,27 @@ def test_without_an_injected_embedder_the_configured_model_is_loaded(
     main(["build-reference", "--model", "tiny-model"], root=tmp_path)
 
     assert loaded == ["tiny-model"]
+
+
+def test_by_default_the_search_embedder_builds_both_matrices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from models_fakes import TinyEmbedder
+
+    _tiny_project(tmp_path)
+    search = TinyEmbedder()
+    monkeypatch.setattr("vigie.drift.cli.SearchEmbedder.from_settings", lambda settings: search)
+    main(["build-reference"], root=tmp_path)
+
+    kinds = {kind for kind, _ in search.calls}
+    assert kinds == {"query", "passage"}
+
+
+def test_search_dense_refuses_an_empty_batch() -> None:
+    from models_fakes import TinyEmbedder
+    from vigie.drift.embedder import SearchDense
+
+    with pytest.raises(ValueError, match="empty"):
+        SearchDense(TinyEmbedder(), as_queries=True).embed([])
+    rows = SearchDense(TinyEmbedder(), as_queries=False).embed(["ab", "abcd"])
+    assert rows.shape == (2, 2)

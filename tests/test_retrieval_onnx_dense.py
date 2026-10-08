@@ -66,7 +66,9 @@ def test_the_export_is_opened_with_the_token_window(
     folder = export(tmp_path)
     opened: list[tuple[Path, Path, int]] = []
 
-    def from_files(model: Path, tokenizer: Path, max_tokens: int) -> FakeEncoder:
+    def from_files(
+        model: Path, tokenizer: Path, max_tokens: int, batch_size: int = 32
+    ) -> FakeEncoder:
         opened.append((model, tokenizer, max_tokens))
         return FakeEncoder()
 
@@ -92,8 +94,8 @@ def test_settings_with_int8_load_the_export_and_name_a_new_collection(
     assert embedder.embedding_id == embedding_id(
         MODEL, "Qdrant/bm25", "french", "passage: ", "int8", settings.dense_max_tokens
     )
-    other_window = embedding_id(MODEL, "Qdrant/bm25", "french", "passage: ", "int8", 512)
-    assert settings.dense_max_tokens != 512 and embedder.embedding_id != other_window
+    other_window = embedding_id(MODEL, "Qdrant/bm25", "french", "passage: ", "int8", 128)
+    assert settings.dense_max_tokens != 128 and embedder.embedding_id != other_window
     assert embedder.embedding_id != embedding_id(MODEL, "Qdrant/bm25", "french", "passage: ")
     embedder.embed_query("registre")
     assert encoder.batches[-1] == ["query: registre"]

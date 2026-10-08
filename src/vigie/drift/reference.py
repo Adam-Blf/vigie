@@ -68,9 +68,15 @@ class ReferenceSet:
         questions: Sequence[str],
         anchor_texts: Sequence[str],
         anchor_groups: Sequence[str],
+        anchor_embedder: Embedder | None = None,
     ) -> ReferenceSet:
-        """Build the reference from golden questions and corpus passages."""
-        anchors = group_centroids(embedder.embed(anchor_texts), anchor_groups)
+        """Build the reference from golden questions and corpus passages.
+
+        `anchor_embedder` embeds the passages when they need another treatment than the
+        questions, the passage prefix of e5; by default both go through `embedder`.
+        """
+        passages = anchor_embedder or embedder
+        anchors = group_centroids(passages.embed(anchor_texts), anchor_groups)
         return cls(questions=embedder.embed(questions), anchors=anchors)
 
     def save(self, questions_path: Path, anchors_path: Path) -> None:

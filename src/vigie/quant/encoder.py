@@ -47,7 +47,9 @@ class OnnxEncoder:
         self._inputs = {i.name for i in session.get_inputs()}
 
     @classmethod
-    def from_files(cls, model: Path, tokenizer_json: Path, max_tokens: int) -> OnnxEncoder:
+    def from_files(
+        cls, model: Path, tokenizer_json: Path, max_tokens: int, batch_size: int = 32
+    ) -> OnnxEncoder:
         import onnxruntime as ort  # quant extra, imported lazily
         from tokenizers import Tokenizer as HFTokenizer
 
@@ -59,7 +61,7 @@ class OnnxEncoder:
         session = ort.InferenceSession(
             str(model), sess_options=options, providers=["CPUExecutionProvider"]
         )
-        return cls(session, tokenizer)
+        return cls(session, tokenizer, batch_size)
 
     def tokenize(self, texts: Sequence[str]) -> dict[str, NDArray[np.int64]]:
         """Padded id, mask and segment arrays for one batch of texts."""
