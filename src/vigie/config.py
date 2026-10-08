@@ -159,6 +159,26 @@ class Settings(BaseSettings):
     guard_max_tokens: int = Field(default=512, ge=16, le=512)
     # ONNX Runtime threads; two, like the cores of the Oracle VM.
     guard_threads: int = Field(default=2, ge=1)
+    # Shared model service (ADR 0004). With models_url set, the API loads no model: the
+    # embeddings and the guard scores come from vigie-models over HTTP. Unset, the process
+    # loads them itself (vigie-models, the ingestion job, the evaluation, the tests).
+    models_url: str | None = None
+    # EN: shared token between the API and vigie-models, from the environment, never committed.
+    # FR : jeton partagé entre l'API et vigie-models, lu dans l'environnement, jamais versionné.
+    models_token: SecretStr | None = None
+    models_connect_timeout_s: float = Field(default=0.5, gt=0.0)
+    # One question costs one embedding and at most one guard score, a few milliseconds
+    # each on the measured hop; past this the call is retried once, then refused.
+    models_timeout_s: float = Field(default=5.0, gt=0.0)
+    # How long a starting API waits for vigie-models before it gives up and exits.
+    models_startup_wait_s: float = Field(default=120.0, ge=0.0)
+    models_host: str = "127.0.0.1"
+    models_port: int = 8720
+    models_metrics_port: int = 9720
+    # Inferences running at once in vigie-models: two, like the cores of the VM.
+    models_max_inflight: int = Field(default=2, ge=1)
+    models_max_texts: int = Field(default=64, ge=1, le=512)
+    models_max_text_chars: int = Field(default=20000, ge=1)
 
     # Kubernetes budget of the single Always Free node (12 GB, 2 OCPU, brief 11.7).
     # 1.5 GB stays outside Kubernetes for the OS; k3s itself takes the reserve.

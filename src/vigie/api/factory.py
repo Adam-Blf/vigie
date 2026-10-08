@@ -7,11 +7,13 @@ needs the other's dependencies installed.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from vigie.api.audit import AuditLog
 from vigie.api.auth import TokenStore
 from vigie.api.bundle import llm_settings, load_bundle
 from vigie.api.metrics import ApiMetrics
-from vigie.api.probes import llm_probe, retriever_probe
+from vigie.api.probes import Probe, llm_probe, retriever_probe
 from vigie.api.ratelimit import SlidingWindowLimiter
 from vigie.api.state import AppState
 from vigie.api.usage import UsageStore
@@ -31,6 +33,8 @@ def build_state(
     retriever: Retriever,
     llm: LLMClient | None = None,
     drift: DriftMonitor | None = None,
+    probes: dict[str, Probe] | None = None,
+    on_close: list[Callable[[], None]] | None = None,
 ) -> AppState:
     bundle = load_bundle(settings)
     client = llm if llm is not None else build_llm(llm_settings(settings, bundle))
@@ -60,7 +64,11 @@ def build_state(
         audit=AuditLog(settings.audit_dir, settings.audit_pod_name, settings.audit_retention_days),
         limiter=SlidingWindowLimiter(settings.rate_limit_per_minute),
         metrics=metrics,
-        probes={"retriever": retriever_probe(settings), "llm": llm_probe(settings, bundle)},
-        on_close=[client.close],
+        probes={
+            "retriever": retriever_probe(settings),
+            "llm": llm_probe(settings, bundle),
+            **(probes or {}),
+        },
+        on_close=[client.close, *(on_close or [])],
         drift=drift,
     )

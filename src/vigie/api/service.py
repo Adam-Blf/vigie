@@ -23,6 +23,7 @@ from vigie.guard.normalize import NormalizedInput, normalize
 from vigie.guard.output import review_answer
 from vigie.guard.pii import mask_pii
 from vigie.llm.base import LLMError
+from vigie.models_service.client import ModelsUnavailableError
 from vigie.rag.pipeline import AnswerStream
 from vigie.rag.types import Answer
 
@@ -32,6 +33,9 @@ BLOCKED_ANSWER = "Cette question a été bloquée par les garde-fous de Vigie."
 
 # A full queue or an unreachable model is worth retrying; a timeout is reported as such.
 _LLM_STATUS = {"overloaded": 503, "unavailable": 503, "timeout": 504}
+# EN: vigie-models down: the question is refused, never screened or searched without it.
+# FR : vigie-models absent : la question est refusée, jamais contrôlée ni cherchée sans lui.
+MODELS_DOWN = "models_unavailable"
 
 
 @dataclass(frozen=True)
@@ -55,7 +59,13 @@ class AskService:
     def screen(self, question: str) -> Screened:
         start = time.perf_counter()
         normalized = normalize(question)
-        decision = self._s.input_guard.check(normalized.guard_view)
+        try:
+            decision = self._s.input_guard.check(normalized.guard_view)
+        except ModelsUnavailableError as exc:
+            # EN: fail closed: no guard score means no answer, whatever the question says.
+            # FR : échec fermé : sans score du garde-fou, pas de réponse, quelle que soit la
+            # question.
+            raise self._models_down(exc) from exc
         self._s.metrics.guard_latency.labels(self._s.bundle.bundle_version).observe(
             time.perf_counter() - start
         )
@@ -154,6 +164,12 @@ class AskService:
             self._record(who, screened, trace_id, 503, error="llm_busy")
             raise retry_later(503, "llm_busy", s.settings.retry_after_s)
 
+    def _models_down(self, exc: ModelsUnavailableError) -> ApiError:
+        s = self._s
+        log.warning("vigie-models unavailable: %s", exc)
+        s.metrics.errors.labels(s.bundle.bundle_version, MODELS_DOWN).inc()
+        return retry_later(503, MODELS_DOWN, s.settings.retry_after_s)
+
     def _llm_failed(
         self, who: Principal, screened: Screened, trace_id: str, exc: LLMError
     ) -> ApiError:
@@ -178,6 +194,9 @@ class AskService:
             raw = self._s.pipeline.answer(screened.normalized.text, trace_id)
         except LLMError as exc:
             raise self._llm_failed(who, screened, trace_id, exc) from exc
+        except ModelsUnavailableError as exc:
+            self._record(who, screened, trace_id, 503, error=MODELS_DOWN)
+            raise self._models_down(exc) from exc
         finally:
             self._s.llm_slots.release()
         return self._response(screened, trace_id, self._finish(who, screened, trace_id, raw))
@@ -197,6 +216,9 @@ class AskService:
         except LLMError as exc:
             failure = self._llm_failed(who, screened, trace_id, exc)
             yield sse("error", {"error": failure.code, "trace_id": trace_id})
+        except ModelsUnavailableError as exc:
+            self._record(who, screened, trace_id, 503, error=MODELS_DOWN)
+            yield sse("error", {"error": self._models_down(exc).code, "trace_id": trace_id})
         except Exception:
             # Headers are already sent, so no status code can carry the failure any more:
             # the client gets a closing error event and the details stay in the server log.
