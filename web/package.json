@@ -23,20 +23,20 @@
     "capture": "node scripts/capture-proofs.ts"
   },
   "dependencies": {
-    "@rive-app/canvas": "^2.44.0",
-    "preact": "^11.0.0",
-    "reicon": "^1.2.5"
+    "@rive-app/canvas": "^2.60.0",
+    "preact": "^11.3.0",
+    "reicon": "^1.2.6"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
-    "@lhci/cli": "^0.15.1",
-    "@playwright/test": "^1.63.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
-    "@types/node": "^26.6.4",
-    "@vitest/coverage-v8": "^5.0.3",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^30.1.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.2",
+    "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.3",
     "workbox-window": "^7.4.1"
