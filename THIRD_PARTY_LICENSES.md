@@ -47,12 +47,12 @@ données ne sont jamais copiés dans le dépôt.
 | annotated-types | 0.8.0 | MIT | https://github.com/annotated-types/annotated-types |
 | anyio | 4.15.1 | MIT | https://anyio.readthedocs.io/en/stable/versionhistory.html |
 | beautifulsoup4 | 4.15.0 | MIT License | https://www.crummy.com/software/BeautifulSoup/bs4/ |
-| certifi | 2026.7.22 | Mozilla Public License 2.0 (MPL 2.0) | https://github.com/certifi/python-certifi |
+| certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) | https://github.com/certifi/python-certifi |
 | charset-normalizer | 3.5.2 | MIT | https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md |
 | click | 8.5.0 | BSD-3-Clause | https://github.com/pallets/click/ |
 | fastapi | 0.142.2 | MIT | https://github.com/fastapi/fastapi |
 | fastembed | 0.8.1 | Apache Software License | https://github.com/qdrant/fastembed |
-| filelock | 4.0.12 | MIT | https://github.com/tox-dev/py-filelock |
+| filelock | 4.7.0 | MIT | https://github.com/tox-dev/filelock |
 | flatbuffers | 25.12.19 | Apache Software License | https://google.github.io/flatbuffers/ |
 | fsspec | 2026.9.0 | BSD-3-Clause | https://github.com/fsspec/filesystem_spec |
 | grpcio | 1.84.0 | Apache-2.0 | https://grpc.io |
@@ -71,7 +71,7 @@ données ne sont jamais copiés dans le dépôt.
 | mmh3 | 5.3.1 | MIT License | https://pypi.org/project/mmh3/ |
 | numpy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | https://numpy.org |
 | onnxruntime | 1.30.0 | MIT License | https://onnxruntime.ai |
-| opentelemetry-api | 1.45.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api |
+| opentelemetry-api | 1.46.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pillow | 12.3.0 | MIT-CMU | https://python-pillow.github.io |
 | portalocker | 3.2.0 | BSD-3-Clause | https://github.com/wolph/portalocker/ |
@@ -85,9 +85,9 @@ données ne sont jamais copiés dans le dépôt.
 | PyYAML | 6.0.3 | MIT License | https://pyyaml.org/ |
 | qdrant-client | 1.19.1 | Apache Software License | https://github.com/qdrant/qdrant-client |
 | requests | 2.34.2 | Apache Software License | https://github.com/psf/requests |
-| soupsieve | 2.10 | MIT | https://github.com/facelessuser/soupsieve |
+| soupsieve | 4.1.6 | MIT | https://github.com/facelessuser/soupsieve |
 | starlette | 1.7.0 | BSD-3-Clause | https://github.com/Kludex/starlette |
-| tokenizers | 0.22.2 | Apache Software License | https://github.com/huggingface/tokenizers |
+| tokenizers | 0.23.3 | Apache Software License | https://github.com/huggingface/tokenizers |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | https://tqdm.github.io |
 | typing-inspection | 0.4.4 | MIT | https://github.com/pydantic/typing-inspection |
 | typing_extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions |
