@@ -9,7 +9,7 @@
 # network at all, so an image that would need the internet to answer is never produced.
 # Base images are pinned by multi-architecture index digest: amd64 and arm64 (Oracle Ampere).
 
-ARG PYTHON_IMAGE=docker.io/library/python:3.12-slim-bookworm@sha256:7753c33391fc9f01d1984375bf375eb6686d52ba10db6043a86634a5ccf90dcf
+ARG PYTHON_IMAGE=docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 
 # uv is copied straight from its pinned image in both stages that need it. A FROM stage
 # holding only uv, with --platform=$BUILDPLATFORM, crashed the dockerfile:1.12 frontend.

@@ -6,6 +6,12 @@ les notes reprennent la section correspondante.
 
 ## [Unreleased]
 
+### Security
+
+- Dépendances Python vulnérables mises à jour dans `uv.lock` (dont `transformers`, `mlflow`,
+  `virtualenv`, `pyasn1`) et images de base Python, Node et nginx rafraîchies. `pillow` reste
+  en 12.3.0 : la version corrigée demande d'abandonner Python 3.10.
+
 ## [0.20.0] - 2026-10-09
 
 ### Changed
