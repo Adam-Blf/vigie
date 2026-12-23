@@ -1,7 +1,7 @@
 """Retention of the usage counters and token rows (privacy page: 12 months)."""
 
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from vigie.api.auth import TokenStore
@@ -11,7 +11,7 @@ from vigie.config import Settings
 
 class Clock:
     def __init__(self) -> None:
-        self.now = datetime(2026, 10, 7, 9, 0, tzinfo=timezone.utc)
+        self.now = datetime(2026, 10, 7, 9, 0, tzinfo=UTC)
 
     def __call__(self) -> datetime:
         return self.now

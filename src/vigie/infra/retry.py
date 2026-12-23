@@ -14,7 +14,7 @@ import subprocess
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from vigie.config import Settings, get_settings
@@ -102,7 +102,7 @@ class RetryLog:
         path.parent.mkdir(parents=True, exist_ok=True)
 
     def write(self, message: str) -> None:
-        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(f"[{stamp}] {redact(message).rstrip()}\n")
 

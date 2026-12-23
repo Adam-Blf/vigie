@@ -6,7 +6,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from vigie.config import Settings, get_settings
@@ -168,4 +168,4 @@ def _from_published(
 
 def _file_date(path: Path) -> str:
     """The day the XHTML actually landed on disk, which is what a citation should show."""
-    return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).date().isoformat()
+    return datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).date().isoformat()

@@ -7,7 +7,7 @@ name = "vigie"
 version = "0.20.0"
 description = "Compliance copilot for banks: cited answers on DORA, the AI Act, GDPR and AMLR."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "Proprietary" }
 classifiers = ["License :: Other/Proprietary License", "Private :: Do Not Upload"]
 authors = [
@@ -60,7 +60,6 @@ dev = [
   "mypy>=2.4.0",
   "pre-commit>=3.8",
   "types-requests",
-  "tomli>=2.0; python_version < '3.11'",
   "matplotlib>=3.8",
   "pyyaml>=6.0",
   "types-PyYAML",
@@ -85,7 +84,7 @@ packages = ["src/vigie", "src/guardbench"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -99,7 +98,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "N", "S"]
 known-first-party = ["vigie", "guardbench", "redteam"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 mypy_path = "src"
 packages = ["vigie", "guardbench", "scripts"]
 strict = true

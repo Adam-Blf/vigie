@@ -9,8 +9,14 @@ les notes reprennent la section correspondante.
 ### Security
 
 - Dépendances Python vulnérables mises à jour dans `uv.lock` (dont `transformers`, `mlflow`,
-  `virtualenv`, `pyasn1`) et images de base Python, Node et nginx rafraîchies. `pillow` reste
-  en 12.3.0 : la version corrigée demande d'abandonner Python 3.10.
+  `virtualenv`, `pyasn1`, `pillow` 13) et images de base Python, Node et nginx rafraîchies.
+  `fastembed` passe en 0.10, seule version compatible avec `pillow` 13.
+- Harnais de red teaming : `promptfoo` 0.128.0 et `cross-spawn` corrigé par `overrides`.
+
+### Changed
+
+- Python 3.11 au minimum : les versions corrigées de `pillow` et `transformers` ne
+  prennent plus en charge Python 3.10.
 
 ## [0.20.0] - 2026-10-09
 

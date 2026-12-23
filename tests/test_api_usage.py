@@ -1,5 +1,5 @@
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from api_fixtures import make_api
@@ -8,7 +8,7 @@ from vigie.api.usage import UsageEvent, UsageStore, seconds_until_tomorrow
 
 class Clock:
     def __init__(self) -> None:
-        self.now = datetime(2026, 10, 6, 23, 0, tzinfo=timezone.utc)
+        self.now = datetime(2026, 10, 6, 23, 0, tzinfo=UTC)
 
     def __call__(self) -> datetime:
         return self.now
@@ -76,7 +76,7 @@ def test_three_replicas_writing_at_once_lose_nothing(tmp_path: Path) -> None:
 
 
 def test_seconds_until_tomorrow() -> None:
-    late = datetime(2026, 10, 6, 23, 59, 30, tzinfo=timezone.utc)
+    late = datetime(2026, 10, 6, 23, 59, 30, tzinfo=UTC)
     assert seconds_until_tomorrow(late) == 30
     assert seconds_until_tomorrow(late.replace(hour=0, minute=0, second=0)) == 86400
 

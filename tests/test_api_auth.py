@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -9,7 +9,7 @@ from vigie.api.auth import PREFIX, TokenStore, hash_token
 
 class Clock:
     def __init__(self) -> None:
-        self.now = datetime(2026, 10, 6, 12, 0, tzinfo=timezone.utc)
+        self.now = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
 
     def __call__(self) -> datetime:
         return self.now

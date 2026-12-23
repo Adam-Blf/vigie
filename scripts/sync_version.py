@@ -13,13 +13,9 @@ from __future__ import annotations
 
 import re
 import sys
+import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # the package still supports 3.10, where tomllib does not exist yet
-    import tomli as tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION_LINE = re.compile(r"^Version \d+\.\d+\.\d+", re.MULTILINE)
