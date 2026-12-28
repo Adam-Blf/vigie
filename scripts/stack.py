@@ -25,6 +25,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 KEY = "VIGIE_QDRANT_API_KEY"
+# EN: secrets tasks.py up generates on first run: the Qdrant key and the token between the
+# API and vigie-models (ADR 0004). Written to .env, never committed, never printed.
+# FR : secrets générés au premier lancement, écrits dans .env, jamais versionnés ni affichés.
+SECRETS = (KEY, "VIGIE_MODELS_TOKEN")
 DEMO_USER = "demo"
 WAIT_S = 900
 URLS = (
@@ -37,16 +41,16 @@ URLS = (
 Runner = Callable[[Sequence[str], Mapping[str, str], bool], "subprocess.CompletedProcess[str]"]
 
 
-def ensure_env(env_file: Path, example: Path, make_key: Callable[[], str]) -> bool:
-    """Make sure env_file holds a non-empty Qdrant key; True when a key was written."""
+def ensure_env(env_file: Path, example: Path, make_key: Callable[[], str], key: str = KEY) -> bool:
+    """Make sure env_file holds a non-empty value for key; True when one was written."""
     if not env_file.exists():
         shutil.copyfile(example, env_file)
     text = env_file.read_text(encoding="utf-8")
-    pattern = re.compile(rf"^{KEY}=(.*)$", re.MULTILINE)
+    pattern = re.compile(rf"^{key}=(.*)$", re.MULTILINE)
     match = pattern.search(text)
     if match and match.group(1).strip():
         return False
-    line = f"{KEY}={make_key()}"
+    line = f"{key}={make_key()}"
     if match:
         text = pattern.sub(line, text, count=1)
     else:
@@ -96,8 +100,9 @@ def wait_healthy(run: Runner, env: Mapping[str, str], timeout_s: float | None = 
 
 def up(args: Sequence[str], run: Runner = _run, out: Callable[[str], None] = print) -> int:
     local_llm = "--local-llm" in args
-    if ensure_env(ROOT / ".env", ROOT / ".env.example", lambda: secrets.token_urlsafe(32)):
-        out(f"wrote a random {KEY} into .env")
+    for key in SECRETS:
+        if ensure_env(ROOT / ".env", ROOT / ".env.example", lambda: secrets.token_urlsafe(32), key):
+            out(f"wrote a random {key} into .env")
     env = compose_env(local_llm, os.environ)
     out("building and starting the stack, the first run takes several minutes")
     # Not captured: the build and the ingestion are long, their progress belongs on screen.
@@ -105,7 +110,7 @@ def up(args: Sequence[str], run: Runner = _run, out: Callable[[str], None] = pri
     if started.returncode != 0:
         return started.returncode
     if not wait_healthy(run, env):
-        out("the API is not healthy, see: docker compose logs ingest api")
+        out("the API is not healthy, see: docker compose logs ingest models api")
         return 1
     listing = run(
         _compose("exec", "-T", "api", "python", "-m", "vigie.api.tokens", "list"), env, True

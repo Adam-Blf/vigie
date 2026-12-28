@@ -16,6 +16,7 @@ sequenceDiagram
     participant UI as Interface PWA
     participant API as API FastAPI
     participant GI as Garde-fou d'entrée
+    participant M as vigie-models
     participant R as Recherche hybride
     participant Q as Qdrant
     participant L as Ollama, Ministral 3 3B
@@ -24,11 +25,15 @@ sequenceDiagram
     UI->>API: POST /v1/ask, jeton Bearer
     API->>API: vérifie le jeton, compte l'usage, limite de débit
     API->>GI: question normalisée
+    GI->>M: score du classifieur (question anglaise que la regex laisse passer)
+    M-->>GI: score, ou indisponible : 503 et Retry-After, la question est refusée
     GI-->>API: bloquée ou acceptée
     alt question bloquée
         API-->>UI: blocked, block_reason, trace_id
     else question acceptée
         API->>R: question
+        R->>M: embedding de la question (e5-base int8 et BM25)
+        M-->>R: vecteurs dense et creux
         R->>Q: requête dense et BM25
         Q-->>R: passages fusionnés par RRF
         R-->>API: top_k passages
@@ -43,7 +48,9 @@ sequenceDiagram
 
 1. L'interface envoie la question avec un jeton Bearer.
 2. L'API vérifie le jeton, compte l'usage et applique la limite de débit.
-3. Le garde-fou d'entrée bloque l'injection, le jailbreak et la fuite de prompt.
+3. Le garde-fou d'entrée bloque l'injection, le jailbreak et la fuite de prompt. Le score
+   du classifieur vient de `vigie-models` ; sans lui, la question est refusée (503), jamais
+   transmise sans contrôle (ADR 0004).
 4. La recherche hybride combine embeddings denses multilingues et BM25, fusionnés par RRF
    dans Qdrant.
 5. Le LLM répond uniquement à partir des passages, avec des citations de la forme
@@ -109,6 +116,7 @@ découpé.
 | `vigie.rag` | construire le prompt, enchaîner recherche et génération, valider les citations |
 | `vigie.guard` | appliquer en production les garde-fous d'entrée et de sortie retenus par le benchmark |
 | `vigie.api` | servir HTTP : application, authentification, usage, audit, schémas, métriques |
+| `vigie.models_service` | servir les modèles une seule fois (embedding dense e5-base int8, BM25, classifieur du garde-fou) aux pods de l'API, et le client HTTP qui échoue fermé (ADR 0004) |
 | `vigie.drift` | détecter la dérive des questions entrantes par rapport au jeu de référence |
 | `vigie.evaluation` | évaluer une version sur le jeu de référence et journaliser les scores dans MLflow |
 | `guardbench` | comparer plusieurs garde-fous sur un même jeu étiqueté, hors du chemin de production |

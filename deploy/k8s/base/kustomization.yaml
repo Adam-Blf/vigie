@@ -22,6 +22,7 @@ resources:
   - mlflow.yaml
   - prometheus.yaml
   - web.yaml
+  - models.yaml
   - api-rollout.yaml
   - api-analysis.yaml
   - ingress.yaml

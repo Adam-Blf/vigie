@@ -1,0 +1,116 @@
+# vigie-models, the shared model service of ADR 0004: the dense embedding (e5-base int8
+# per channel), BM25 and the DeBERTa guard, loaded once and served to every API pod.
+#
+# Two replicas and a PodDisruptionBudget: without this service no question is answered
+# (the API fails closed), so a restart or a node drain must never take both down. Memory
+# from the measurements of docs/memory-options.md and docs/proofs/J8/shared-models/, with
+# the rule dense_embedding.memory of eval/thresholds.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vigie-models
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vigie-models
+  strategy:
+    # One replica at a time: a second copy of the models would cost a gigabyte the node
+    # does not have, so the rollout replaces pods instead of adding one.
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vigie-models
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9720"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: models
+          image: ghcr.io/adam-blf/vigie-models
+          # The bundle names the dense model and its window: vigie-models and the API must
+          # agree on them, and the API refuses to start when the embedding ids differ.
+          envFrom:
+            - configMapRef:
+                name: vigie-bundle
+          env:
+            - name: VIGIE_MODELS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vigie-secrets
+                  key: models-token
+          ports:
+            - name: http
+              containerPort: 8720
+            - name: metrics
+              containerPort: 9720
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1024Mi
+            limits:
+              memory: 1280Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vigie-models
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vigie-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vigie-models
+spec:
+  selector:
+    app.kubernetes.io/name: vigie-models
+  ports:
+    - name: http
+      port: 8720
+      targetPort: http

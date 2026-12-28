@@ -8,6 +8,7 @@
 !data/corpus.lock
 !data/golden/questions.jsonl
 !deploy/docker/
+!scripts/quant_requirements.py
 !web/
 web/node_modules
 web/dist

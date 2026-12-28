@@ -168,7 +168,7 @@ def test_by_default_the_search_embedder_builds_both_matrices(
 
     _tiny_project(tmp_path)
     search = TinyEmbedder()
-    monkeypatch.setattr("vigie.drift.cli.SearchEmbedder.from_settings", lambda settings: search)
+    monkeypatch.setattr("vigie.drift.cli.search_embedder", lambda settings: search)
     main(["build-reference"], root=tmp_path)
 
     kinds = {kind for kind, _ in search.calls}
@@ -183,3 +183,26 @@ def test_search_dense_refuses_an_empty_batch() -> None:
         SearchDense(TinyEmbedder(), as_queries=True).embed([])
     rows = SearchDense(TinyEmbedder(), as_queries=False).embed(["ab", "abcd"])
     assert rows.shape == (2, 2)
+
+
+def test_skip_if_current_rebuilds_only_for_a_new_embedding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from models_fakes import TinyEmbedder
+
+    _tiny_project(tmp_path)
+    builds: list[int] = []
+
+    def search(settings: object) -> TinyEmbedder:
+        builds.append(1)
+        return TinyEmbedder()
+
+    monkeypatch.setattr("vigie.drift.cli.search_embedder", search)
+    main(["build-reference", "--skip-if-current"], root=tmp_path)
+    main(["build-reference", "--skip-if-current"], root=tmp_path)
+    assert len(builds) == 1
+    assert "already built with" in capsys.readouterr().out
+    stamp = tmp_path / "data/drift/reference.embedding"
+    stamp.write_text("another-model\n", encoding="utf-8")
+    main(["build-reference", "--skip-if-current"], root=tmp_path)
+    assert len(builds) == 2

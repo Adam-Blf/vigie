@@ -1,0 +1,30 @@
+name: dense-model
+description: >-
+  The int8 per-channel export of the deployed dense model (e5-base, ADR 0004) in
+  VIGIE_QUANT_DIR, restored from the cache or exported once with a CPU build of torch.
+  Run after python-env; the export step is the same as in the models stage of
+  deploy/docker/api.Dockerfile.
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the dense model export
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: data/quant
+        key: dense-${{ hashFiles('src/vigie/config.py', 'src/vigie/quant/export.py', 'src/vigie/deploy/dense_export.py', 'scripts/quant_requirements.py', 'uv.lock') }}
+    # torch exists for this step only, as its CPU build pinned by hash: the locked PyPI
+    # wheel would pull 3 GB of CUDA libraries the export never loads.
+    - name: Export and quantize the dense model
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        uv export --frozen --no-emit-project --extra dev --extra quant \
+          --format requirements.txt -o "$RUNNER_TEMP/quant-locked.txt"
+        python scripts/quant_requirements.py "$RUNNER_TEMP/quant-locked.txt" \
+          "$RUNNER_TEMP/quant.txt" "$RUNNER_TEMP/torch-cpu.txt"
+        uv pip install --no-deps --require-hashes -r "$RUNNER_TEMP/quant.txt"
+        uv pip install --no-deps --require-hashes \
+          --index-url https://download.pytorch.org/whl/cpu -r "$RUNNER_TEMP/torch-cpu.txt"
+        uv run --no-sync python -m vigie.deploy.dense_export "$RUNNER_TEMP/dense"

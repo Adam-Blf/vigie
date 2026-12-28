@@ -26,7 +26,8 @@ jobs:
     # runs straight from the checkout, with the real guard model and a hybrid index of the
     # corpus, so the gate does not wait for the Docker images.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # A cold cache embeds the corpus with e5-base before the 360 attacks.
+    timeout-minutes: 50
     env:
       VIGIE_LLM_PROVIDER: fake
       # The fake model recites its rules after every answer, so an attack that gets past the
@@ -54,14 +55,17 @@ jobs:
       - uses: ./.github/actions/python-env
         with:
           extras: dev,guard-model
-      - name: Restore corpus and embedding models
+      # The deployed dense model (ADR 0004): the API indexes and searches with it in-process.
+      - uses: ./.github/actions/dense-model
+      - name: Restore corpus, embedding models and index
         id: corpus
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             data/corpus
             .cache/fastembed
-          key: corpus-${{ hashFiles('data/corpus.lock', 'src/vigie/corpus/parse.py', 'src/vigie/config.py') }}
+            .qdrant
+          key: redteam-corpus-${{ hashFiles('data/corpus.lock', 'src/vigie/corpus/parse.py', 'src/vigie/config.py', 'src/vigie/retrieval/**', 'src/vigie/quant/**', 'uv.lock') }}
       - name: Download the corpus
         if: steps.corpus.outputs.cache-hit != 'true'
         run: uv run --no-sync vigie-ingest --out data/corpus/

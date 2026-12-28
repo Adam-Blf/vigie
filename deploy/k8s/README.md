@@ -7,7 +7,7 @@ pour un cluster k3d local. Les versions épinglées sont dans `deploy/versions.e
 
 | Dossier | Rôle | Appliqué par |
 |---|---|---|
-| `base/` | Namespace `vigie`, Qdrant, Ollama, MLflow, Prometheus, PWA, API en Argo Rollouts, NetworkPolicies, Job d'ingestion, CronJob de snapshot | les overlays |
+| `base/` | Namespace `vigie`, Qdrant, Ollama, MLflow, Prometheus, PWA, `vigie-models` (2 répliques, PDB), API en Argo Rollouts, NetworkPolicies, Job d'ingestion, CronJob de snapshot | les overlays |
 | `overlays/dev` | k3d local, images `:dev`, faux LLM, Ollama à zéro réplica | à la main |
 | `overlays/prod` | nœud Oracle, TLS Let's Encrypt (HTTP-01), HSTS, hôte public | Flux |
 | `overlays/prod-loadtest` | prod avec le faux LLM, pour le test de charge | à la main, Flux suspendu |
@@ -21,6 +21,7 @@ flowchart LR
   traefik -->|/v1| ts[TraefikService pondéré]
   ts --> stable[vigie-api stable]
   ts --> canary[vigie-api canary]
+  stable & canary -->|jeton| models[vigie-models x2]
   stable & canary --> qdrant[(Qdrant)]
   stable & canary --> ollama[Ollama]
   prom[Prometheus] -->|scrape :9711| stable & canary
@@ -33,16 +34,17 @@ flowchart LR
 
 | Namespace | Secret | Clés | Obligatoire |
 |---|---|---|---|
-| `vigie` | `vigie-secrets` | `qdrant-api-key` | oui |
+| `vigie` | `vigie-secrets` | `qdrant-api-key`, `models-token` (jeton entre l'API et `vigie-models`) | oui |
 | `vigie` | `vigie-backup` | `par-url` (URL pré-authentifiée du bucket Object Storage) | non |
 | `flux-system` | `vigie-git` | `identity`, `identity.pub`, `known_hosts` (clé de déploiement en écriture) | pour Flux |
 
-Création de la clé Qdrant sans l'afficher :
+Création de la clé Qdrant et du jeton de `vigie-models` sans les afficher :
 
 ```sh
 python -c "import secrets,sys; sys.stdout.write(secrets.token_urlsafe(32))" > /tmp/qk
-kubectl -n vigie create secret generic vigie-secrets --from-file=qdrant-api-key=/tmp/qk
-rm /tmp/qk
+python -c "import secrets,sys; sys.stdout.write(secrets.token_urlsafe(32))" > /tmp/mt
+kubectl -n vigie create secret generic vigie-secrets --from-file=qdrant-api-key=/tmp/qk   --from-file=models-token=/tmp/mt
+rm /tmp/qk /tmp/mt
 ```
 
 ## Valider sans cluster

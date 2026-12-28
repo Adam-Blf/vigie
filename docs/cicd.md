@@ -86,7 +86,8 @@ respecter, ou modifier `ci.yml` dans la même pull request.
 
 ## `build.yml` : sur `main` et sur les étiquettes `v*`
 
-Pour chacune des images `api` et `web` :
+Pour chacune des images `api`, `models` et `web` (`api` et `models` sont deux cibles du même
+`deploy/docker/api.Dockerfile`, ADR 0004) :
 
 1. **Build amd64 local et Trivy** : l'image est construite sans être poussée, puis
    analysée. Une vulnérabilité `CRITICAL` ou `HIGH` qui a un correctif fait échouer le
@@ -160,7 +161,7 @@ Le dépôt GitHub n'existe pas encore. À sa création :
 3. **Settings, Branches** : protéger `main`, exiger une pull request et les jobs
    `quality`, `workflows`, `pair-credit`, `secrets`, `pip-audit` (puis `web`, `eval-gate`,
    `redteam-gate` quand ils existent).
-4. Paquets GHCR `vigie-api` et `vigie-web` : publics, selon la valeur par défaut de la
+4. Paquets GHCR `vigie-api`, `vigie-models` et `vigie-web` : publics, selon la valeur par défaut de la
    décision 4 (aucun secret dans les images).
 5. gitleaks-action ne demande une licence que pour un dépôt d'organisation. Le dépôt est
    sous le compte personnel `Adam-Blf`, aucune clé n'est nécessaire.

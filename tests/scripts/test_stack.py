@@ -120,3 +120,17 @@ def test_has_demo_token_ignores_revoked_and_other_users() -> None:
     assert stack.has_demo_token(LISTING_ACTIVE)
     assert not stack.has_demo_token(LISTING_ACTIVE.replace("active", "revoked"))
     assert not stack.has_demo_token(LISTING_ACTIVE.replace("demo", "alice"))
+
+
+def test_up_writes_both_secrets_once_and_never_prints_them(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert stack.up([], run=FakeDocker(listing=LISTING_ACTIVE)) == 0
+    text = (root / ".env").read_text()
+    values = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+    assert values["VIGIE_QDRANT_API_KEY"] and values["VIGIE_MODELS_TOKEN"]
+    printed = capsys.readouterr().out
+    assert "wrote a random VIGIE_MODELS_TOKEN into .env" in printed
+    assert values["VIGIE_MODELS_TOKEN"] not in printed
+    assert stack.up([], run=FakeDocker(listing=LISTING_ACTIVE)) == 0
+    assert (root / ".env").read_text() == text

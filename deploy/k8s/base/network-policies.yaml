@@ -70,6 +70,41 @@ spec:
               app.kubernetes.io/name: ollama
       ports:
         - port: 11434
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vigie-models
+      ports:
+        - port: 8720
+---
+# vigie-models (ADR 0004): only the API pods, and the ingestion job that embeds the corpus
+# through it, reach its inference port; only Prometheus its metrics port; it opens no
+# connection itself (DNS aside). The shared token stays required on top: this policy does
+# not stop a compromised API pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: models
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vigie-models
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [vigie-api, vigie-ingest]
+      ports:
+        - port: 8720
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 9720
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -189,6 +224,12 @@ spec:
     - to:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: vigie-models
+      ports:
+        - port: 9720
+    - to:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: prometheus
       ports:
         - port: 9090
@@ -218,6 +259,12 @@ spec:
       ports:
         - port: 6333
         - port: 6334
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vigie-models
+      ports:
+        - port: 8720
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

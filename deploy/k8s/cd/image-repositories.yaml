@@ -44,3 +44,25 @@ spec:
   policy:
     numerical:
       order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: vigie-models
+spec:
+  image: ghcr.io/adam-blf/vigie-models
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: vigie-models
+spec:
+  imageRepositoryRef:
+    name: vigie-models
+  filterTags:
+    pattern: '^main-[a-f0-9]{7,40}-(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc

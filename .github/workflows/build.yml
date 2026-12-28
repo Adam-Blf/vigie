@@ -28,10 +28,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [api, web]
+        # vigie-models (ADR 0004) is a target of the API Dockerfile: the two images share
+        # their dependency stages, the models one adds every model file.
+        include:
+          - component: api
+            dockerfile: api
+            target: api
+          - component: models
+            dockerfile: api
+            target: models
+          - component: web
+            dockerfile: web
+            target: ""
     env:
       IMAGE: ghcr.io/adam-blf/vigie-${{ matrix.component }}
-      DOCKERFILE: deploy/docker/${{ matrix.component }}.Dockerfile
+      DOCKERFILE: deploy/docker/${{ matrix.dockerfile }}.Dockerfile
       TRIVY_VERSION: v0.70.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +89,7 @@ jobs:
         with:
           context: .
           file: ${{ env.DOCKERFILE }}
+          target: ${{ matrix.target }}
           platforms: linux/amd64
           load: true
           push: false
@@ -113,6 +125,7 @@ jobs:
         with:
           context: .
           file: ${{ env.DOCKERFILE }}
+          target: ${{ matrix.target }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

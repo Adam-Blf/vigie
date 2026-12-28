@@ -1,6 +1,9 @@
-# Builds the corpus and the Qdrant collection before the API rollout. It runs from
-# the API image so the parser and the embedding model are exactly the ones the API
-# will query with. Re-running it is safe: indexing is idempotent per chunk id.
+# Builds the corpus, the Qdrant collection and the drift reference before the API
+# rollout. Like the API it holds no model (ADR 0004): vigie-models embeds the chunks, so
+# the index holds the vectors the questions are compared with, and the node budget never
+# carries a second copy of e5-base (4.3 GiB when the job embedded the corpus itself, in
+# batches of 32, docs/memory-options.md). Re-running it is safe: indexing is idempotent
+# per chunk id, the drift reference is rebuilt only for a new embedding.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -29,8 +32,12 @@ spec:
       containers:
         - name: ingest
           image: ghcr.io/adam-blf/vigie-api
-          command: [vigie-ingest]
-          args: [--out, /work/corpus]
+          command: [sh, -c]
+          args:
+            - >-
+              vigie-ingest --out /work/corpus &&
+              vigie-index --corpus /work/corpus &&
+              vigie-drift build-reference --skip-if-current --corpus /work/corpus
           envFrom:
             - configMapRef:
                 name: vigie-api-config
@@ -39,17 +46,30 @@ spec:
           env:
             - name: VIGIE_CORPUS_DIR
               value: /work/corpus
+            - name: VIGIE_MODELS_URL
+              value: http://vigie-models:8720
+            - name: VIGIE_MODELS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vigie-secrets
+                  key: models-token
+            # 16 chunks per call, each call allowed two minutes on the two cores of the VM.
+            - name: VIGIE_MODELS_MAX_TEXTS
+              value: "16"
+            - name: VIGIE_MODELS_TIMEOUT_S
+              value: "120"
             - name: VIGIE_QDRANT_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: vigie-secrets
                   key: qdrant-api-key
+          # Parsing and HTTP only, the peak measured in docs/proofs/J8/shared-models/.
           resources:
             requests:
               cpu: 200m
-              memory: 512Mi
+              memory: INGEST_REQUEST
             limits:
-              memory: 768Mi
+              memory: INGEST_LIMIT
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -60,10 +80,16 @@ spec:
               mountPath: /work
             - name: tmp
               mountPath: /tmp
+            # The drift reference lands where the API pods read it.
+            - name: data
+              mountPath: /data
       volumes:
         - name: work
           emptyDir:
             sizeLimit: 1Gi
+        - name: data
+          persistentVolumeClaim:
+            claimName: vigie-api-data
         - name: tmp
           emptyDir:
             sizeLimit: 512Mi

@@ -14,8 +14,9 @@ from pathlib import Path
 
 from vigie.config import Settings, get_settings
 from vigie.corpus.jsonl import read_corpus_dir
+from vigie.models_service.client import search_embedder
 from vigie.retrieval.client import QdrantNotConfiguredError, open_client
-from vigie.retrieval.embeddings import Embedder, FastEmbedEmbedder
+from vigie.retrieval.embeddings import Embedder
 from vigie.retrieval.index import build_index
 
 EXIT_OK = 0
@@ -51,7 +52,7 @@ def main(
         return EXIT_FAILED
     started = time.perf_counter()
     try:
-        embedder = embedder or FastEmbedEmbedder.from_settings(settings)
+        embedder = embedder or search_embedder(settings)
         report = build_index(
             client, chunks, embedder, prefix=settings.collection_prefix, force=args.force
         )

@@ -52,10 +52,14 @@ flowchart LR
     audit[("Usage SQLite et journal d'audit")]
     eurlex["EUR-Lex via Cellar"]
     ingest["Ingestion et découpage par article"]
+    models["vigie-models : e5-base int8, BM25, DeBERTa ONNX"]
 
     user --> web
     web -->|"jeton Bearer"| api
     api --> guardIn
+    guardIn -.->|"score du classifieur"| models
+    search -.->|"embedding de la question"| models
+    ingest -.->|"embeddings des chunks"| models
     guardIn -->|"injection détectée"| blocked
     guardIn -->|"question saine"| search
     search --> qdrant
@@ -74,14 +78,17 @@ flowchart LR
     classDef error fill:#dc2626,stroke:#7f1d1d,color:#ffffff
 
     class user,web,eurlex input
-    class api,guardIn,search,llm,guardOut,ingest process
+    class api,guardIn,search,llm,guardOut,ingest,models process
     class qdrant,audit store
     class answer ok
     class blocked error
 ```
 
 Chaque bloc correspond à un module de `src/vigie/`, avec une seule responsabilité par
-module. Le détail des composants, du budget mémoire et du chemin de livraison est dans
+module. Les modèles vivent dans un seul service interne, `vigie-models`, que les pods de
+l'API appellent en HTTP avec un jeton partagé ; s'il ne répond pas, la question est
+refusée avec un 503, jamais transmise sans contrôle
+([ADR 0004](docs/adr/0004-shared-model-service.md)). Le détail des composants, du budget mémoire et du chemin de livraison est dans
 `docs/architecture.md`. Les risques OWASP LLM sont cartographiés dans
 `docs/risk-map.md`, les menaces dans `docs/threat-model.md` et les choix structurants dans
 `docs/adr/`.

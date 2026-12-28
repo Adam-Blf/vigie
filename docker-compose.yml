@@ -4,12 +4,13 @@
 #   python tasks.py up --local-llm     same, with Ollama and the real model
 #   python tasks.py down               stop, keep the volumes
 #
-# Plain `docker compose up -d` works too once .env holds VIGIE_QDRANT_API_KEY (tasks.py up
-# writes a random one on first run). The LLM is the fake one unless the local-llm profile
+# Plain `docker compose up -d` works too once .env holds VIGIE_QDRANT_API_KEY and
+# VIGIE_MODELS_TOKEN (tasks.py up writes random ones on first run). The LLM is the fake one unless the local-llm profile
 # is on: `VIGIE_COMPOSE_LLM_PROVIDER=ollama docker compose --profile local-llm up -d`.
 #
 # Ports are bound to 127.0.0.1 only and registered in the project port table:
-# api 8710, web 4710, qdrant 6733 (gRPC 6734), mlflow 5710. Images pulled from outside
+# api 8710, web 4710, qdrant 6733 (gRPC 6734), mlflow 5710. vigie-models (8720, metrics
+# 9720) publishes no port: only the API calls it (ADR 0004). Images pulled from outside
 # are the digests of deploy/versions.env.
 
 name: vigie
@@ -51,22 +52,30 @@ services:
       retries: 20
 
   # One-shot job: downloads the four regulations (checked against data/corpus.lock), splits
-  # them, indexes them into Qdrant, then builds the drift reference once. Every step is
-  # idempotent, so a second `up` only re-reads the cache and exits 0.
+  # them, indexes them into Qdrant, then builds the drift reference, again only when the
+  # embedding changed. Every step is idempotent, so a second `up` re-reads the cache and
+  # exits 0.
+  # Like the API it holds no model: the chunks are embedded by vigie-models (ADR 0004),
+  # 16 per call, so the vectors of the index are those the questions are compared with.
   ingest:
     image: vigie-api:dev
     build:
       context: .
       dockerfile: deploy/docker/api.Dockerfile
+      target: api
     <<: *hardening
     command:
       - sh
       - -c
       - >-
         vigie-ingest && vigie-index &&
-        if [ -f /data/drift/reference.npy ]; then echo "drift reference present";
-        else vigie-drift build-reference --corpus /data/corpus; fi
-    environment: *vigie-env
+        vigie-drift build-reference --skip-if-current --corpus /data/corpus
+    environment:
+      <<: *vigie-env
+      VIGIE_MODELS_URL: http://models:8720
+      VIGIE_MODELS_TOKEN: ${VIGIE_MODELS_TOKEN:?run python tasks.py up once, or set VIGIE_MODELS_TOKEN in .env}
+      VIGIE_MODELS_MAX_TEXTS: "16"
+      VIGIE_MODELS_TIMEOUT_S: "120"
     volumes:
       - vigie-data:/data
     tmpfs: [/tmp]
@@ -76,15 +85,34 @@ services:
     depends_on:
       qdrant:
         condition: service_healthy
+      models:
+        condition: service_healthy
+
+  # The shared model service (ADR 0004): e5-base int8, BM25 and the DeBERTa guard, loaded
+  # once for every API replica. Internal only, behind the shared token.
+  models:
+    image: vigie-models:dev
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
+      target: models
+    <<: *hardening
+    environment:
+      VIGIE_MODELS_TOKEN: ${VIGIE_MODELS_TOKEN:?run python tasks.py up once, or set VIGIE_MODELS_TOKEN in .env}
+    tmpfs: [/tmp]
+    # The healthcheck of the image asks /readyz, which answers once every model has loaded.
 
   api:
     image: vigie-api:dev
     build:
       context: .
       dockerfile: deploy/docker/api.Dockerfile
+      target: api
     <<: *hardening
     environment:
       <<: *vigie-env
+      VIGIE_MODELS_URL: http://models:8720
+      VIGIE_MODELS_TOKEN: ${VIGIE_MODELS_TOKEN:?run python tasks.py up once, or set VIGIE_MODELS_TOKEN in .env}
       # fake unless the local-llm profile is on (tasks.py up --local-llm sets ollama).
       VIGIE_LLM_PROVIDER: ${VIGIE_COMPOSE_LLM_PROVIDER:-fake}
       # A 3B model on a CPU inside Docker can need several minutes for one answer: raise this
@@ -104,6 +132,8 @@ services:
       - 127.0.0.1:8710:8710
     depends_on:
       qdrant:
+        condition: service_healthy
+      models:
         condition: service_healthy
       ingest:
         condition: service_completed_successfully

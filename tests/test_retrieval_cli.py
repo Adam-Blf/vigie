@@ -56,6 +56,6 @@ def test_defaults_come_from_the_environment(
 ) -> None:
     local = local_settings(tmp_path)
     monkeypatch.setattr(cli, "get_settings", lambda: local)
-    monkeypatch.setattr(cli.FastEmbedEmbedder, "from_settings", lambda s: FakeEmbedder())
+    monkeypatch.setattr(cli, "search_embedder", lambda s: FakeEmbedder())
     assert main([]) == EXIT_OK
     assert "points       5" in capsys.readouterr().out

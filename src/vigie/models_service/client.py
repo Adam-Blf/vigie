@@ -15,7 +15,13 @@ import httpx
 
 from vigie.config import Settings
 from vigie.models_service.schemas import EmbedKind
-from vigie.retrieval.embeddings import Embedded, SparseVector, embedding_id
+from vigie.retrieval.embeddings import (
+    Embedded,
+    Embedder,
+    FastEmbedEmbedder,
+    SparseVector,
+    embedding_id,
+)
 from vigie.retrieval.models import profile_for
 
 # EN: one retry, for a dropped connection or a restarting replica; more would only pile up.
@@ -171,3 +177,15 @@ class RemoteEmbedder:
 
     def embed_query(self, text: str) -> Embedded:
         return self._client.embed([text], "query")[0]
+
+
+def search_embedder(settings: Settings) -> Embedder:
+    """The embedder of the search: vigie-models when VIGIE_MODELS_URL is set, else local.
+
+    The API pods and the ingestion job of the cluster set it, so no process but
+    vigie-models ever holds the dense model (ADR 0004); the evaluation and the tests
+    leave it empty and load the model themselves.
+    """
+    if settings.models_url:
+        return RemoteEmbedder.connect(ModelsClient.from_settings(settings), settings)
+    return FastEmbedEmbedder.from_settings(settings)

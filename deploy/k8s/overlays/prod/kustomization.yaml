@@ -9,13 +9,15 @@ resources:
   - traefik-config.yaml
   - public-host.yaml
 
-# Flux rewrites the two tags below through the $imagepolicy markers. The initial value
+# Flux rewrites the three tags below through the $imagepolicy markers. The initial value
 # matches the policy pattern but no real build, so nothing runs before the first push.
 images:
   - name: ghcr.io/adam-blf/vigie-api
     newTag: main-0000000-0 # {"$imagepolicy": "flux-system:vigie-api:tag"}
   - name: ghcr.io/adam-blf/vigie-web
     newTag: main-0000000-0 # {"$imagepolicy": "flux-system:vigie-web:tag"}
+  - name: ghcr.io/adam-blf/vigie-models
+    newTag: main-0000000-0 # {"$imagepolicy": "flux-system:vigie-models:tag"}
 
 patches:
   - path: ingress-tls.yaml

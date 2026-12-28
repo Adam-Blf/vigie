@@ -79,8 +79,8 @@ Adam retient l'**option D** le 8 octobre 2026.
   un drainage du nœud coupe le service.
 - **Deux répliques** de `vigie-models` coûtent environ 0,95 Go de plus que le service seul :
   la pile mesurée reste sous 8,5 Go avec 3 pods d'API.
-- **NetworkPolicy** : seuls les pods de l'API joignent le port de `vigie-models`, et
-  Prometheus seulement son port de métriques. Le jeton entre services reste nécessaire,
+- **NetworkPolicy** : seuls les pods de l'API et le Job d'ingestion joignent le port de
+  `vigie-models`, et Prometheus seulement son port de métriques. Le jeton entre services reste nécessaire,
   la NetworkPolicy ne protège pas d'un pod de l'API compromis qui appellerait autre chose.
 - **Un CPU d'inférence partagé** que l'HPA de l'API ne fait pas grandir : sous forte
   charge, la file d'attente se forme dans `vigie-models`, d'où le délai court côté client.
@@ -89,8 +89,13 @@ Adam retient l'**option D** le 8 octobre 2026.
   le prompt ou `top_k`, ce qui reste compatible. L'API refuse de démarrer si
   l'identifiant d'embedding annoncé par `vigie-models` diffère de celui que ses réglages
   attendent, pour ne jamais interroger une collection avec des vecteurs d'un autre modèle.
-- **Le Job d'ingestion** encode tout le corpus avec e5-base dans son propre processus. Il a
-  atteint 4,3 Gio pendant l'indexation : la taille de lot de l'encodeur est d'abord
-  réduite, puis la `limit` du Job est fixée à partir de la mesure.
+- **Le Job d'ingestion** encodait tout le corpus avec e5-base dans son propre processus et a
+  atteint 4,3 Gio pendant l'indexation, en lots de 32 textes. La taille de lot de
+  l'encodeur passe d'abord à 4 (`VIGIE_DENSE_BATCH_SIZE`). Puis, constat fait en écrivant
+  les manifestes le 8 octobre : même réduit, un second e5-base dans le Job ne tient pas la
+  somme des `limits` du nœud (10,5 Go), qui compte le Job avec le reste. Le Job tourne donc
+  sur l'image de l'API, sans modèle, et fait encoder les chunks par `vigie-models`, 16 par
+  appel. Sa `limit` et le pic de `vigie-models` pendant l'indexation sont fixés à partir de
+  la mesure. La NetworkPolicy de `vigie-models` admet donc aussi le Job d'ingestion.
 - **La référence de dérive** se construit désormais avec le même embedder que la
   recherche, préfixes e5 compris : fastembed ne connaît pas `multilingual-e5-base`.

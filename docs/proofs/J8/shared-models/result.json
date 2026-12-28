@@ -1,0 +1,76 @@
+{
+  "ready_after_s": 6,
+  "statuses_warm_up": [
+    200
+  ],
+  "statuses_measured": [
+    200
+  ],
+  "ask_ms_median": 72,
+  "ask_ms_p95": 99,
+  "containers": {
+    "vigiemodels-web-1": {
+      "docker_stats_mib": 4.2,
+      "current_mib": 11.8,
+      "peak_mib": 15.7
+    },
+    "vigiemodels-api-1": {
+      "docker_stats_mib": 115.7,
+      "current_mib": 117.0,
+      "peak_mib": 140.6
+    },
+    "vigiemodels-mlflow-1": {
+      "docker_stats_mib": 426.0,
+      "current_mib": 516.3,
+      "peak_mib": 525.3
+    },
+    "vigiemodels-qdrant-1": {
+      "docker_stats_mib": 59.7,
+      "current_mib": 115.8,
+      "peak_mib": 121.2
+    },
+    "vigiemodels-models-1": {
+      "docker_stats_mib": 948.6,
+      "current_mib": 949.2,
+      "peak_mib": 1084.9
+    }
+  },
+  "outside_compose_mib": {
+    "k3s, Traefik, CoreDNS, metrics-server": [
+      1200,
+      "estimate, brief 11.7"
+    ],
+    "ollama (Ministral 3B Q4, loaded)": [
+      3500,
+      "measured, docs/proofs/J7"
+    ],
+    "prometheus": [
+      400,
+      "estimate, brief 11.7"
+    ],
+    "argo rollouts, flux": [
+      200,
+      "estimate, brief 11.7"
+    ]
+  },
+  "rule": {
+    "api_pod_max_mib": 192,
+    "api_pod_limit_mib": 256,
+    "models_pod_max_mib": 1100,
+    "models_pod_limit_mib": 1280,
+    "api_pods": 3,
+    "models_replicas": 2,
+    "stack_peak_max_gb": 8.5
+  },
+  "stack_gb_at_rest": 8.03,
+  "stack_gb_with_cgroup_peaks": 8.38,
+  "checks": {
+    "api_rest_under_max": true,
+    "api_peak_under_limit": true,
+    "models_rest_under_max": true,
+    "models_peak_under_limit": true,
+    "stack_under_cap": true,
+    "every_question_answered": true
+  },
+  "verdict": "pass"
+}

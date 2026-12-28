@@ -164,3 +164,15 @@ def test_remote_embedder_batches_passages_and_embeds_queries_one_by_one() -> Non
     assert len(embedder.embed_documents(["a", "b", "c"])) == 3
     assert embedder.embed_query("q").sparse.values == (1.5,)
     assert sizes == [2, 1, 1]
+
+
+def test_search_embedder_is_remote_only_when_the_service_is_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from vigie.models_service import client as module
+
+    monkeypatch.setattr(module.FastEmbedEmbedder, "from_settings", lambda s: "local")
+    monkeypatch.setattr(module.RemoteEmbedder, "connect", lambda c, s: "remote")
+    assert module.search_embedder(settings()) == "local"
+    remote = settings(models_url="http://models:8720", models_token=SecretStr(TOKEN))
+    assert module.search_embedder(remote) == "remote"

@@ -75,6 +75,16 @@ dense_embedding:
     api_pods: 3
     models_replicas: 2
     stack_peak_max_gb: 8.5
+  # Added on 2026-10-08, after the first stack run and before any of the probes below was
+  # read. vigie-models also embeds the corpus for the ingest Job, and after the 1291 chunks
+  # it held 1467 MiB at rest, peak 1489, above models_pod_limit_mib: the pod would be
+  # killed during indexing. The rule above therefore also holds for a vigie-models pod
+  # that has just served the whole ingest. Candidates, in order of least change, the first
+  # that passes is adopted: ingest calls of 4 chunks with the CPU memory arena kept, then
+  # calls of 16 without the arena of the dense session, then 4 without it. A candidate
+  # without the arena is adopted only if the question path keeps the p95 of the stack run
+  # under load.p95_ms. Probe: docs/proofs/J8/shared-models/arena.py.
+  ingest_service_candidates: ["batch 4, arena on", "batch 16, arena off", "batch 4, arena off"]
   # Measured on 2026-10-07 (docs/proofs/J8/eval/pod-rss.txt): parity, size, recall@5 0.809
   # and MRR 0.655 pass, the pod holds 1019 MiB, so the rule above fails on memory alone.
   # Option 1, written the same day before any measurement of it: same model and same int8

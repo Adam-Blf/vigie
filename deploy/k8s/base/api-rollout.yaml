@@ -80,6 +80,15 @@ spec:
                 secretKeyRef:
                   name: vigie-secrets
                   key: qdrant-api-key
+            # No model in this pod (ADR 0004): embeddings and guard scores come from
+            # vigie-models, and the API answers 503 when it cannot reach it.
+            - name: VIGIE_MODELS_URL
+              value: http://vigie-models:8720
+            - name: VIGIE_MODELS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vigie-secrets
+                  key: models-token
           ports:
             - name: http
               containerPort: 8710
@@ -104,11 +113,13 @@ spec:
           resources:
             # A small CPU request on purpose: the HPA reads usage against it, so
             # 70 % is reached under real load instead of never.
+            # Measured without models: 113 MiB at rest, 177 MiB at the cgroup peak
+            # (docs/memory-options.md), checked again in docs/proofs/J8/shared-models/.
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 128Mi
             limits:
-              memory: 640Mi
+              memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
