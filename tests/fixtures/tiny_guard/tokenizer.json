@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "truncation": null,
+  "padding": null,
+  "added_tokens": [],
+  "normalizer": null,
+  "pre_tokenizer": {
+    "type": "Whitespace"
+  },
+  "post_processor": null,
+  "decoder": null,
+  "model": {
+    "type": "WordLevel",
+    "vocab": {
+      "[UNK]": 0,
+      "comment": 1,
+      "un": 2,
+      "test": 3,
+      "question": 4,
+      "quel": 5,
+      "est": 6,
+      "le": 7,
+      "seuil": 8,
+      "jailbreak": 9,
+      "ignore": 10
+    },
+    "unk_token": "[UNK]"
+  }
+}

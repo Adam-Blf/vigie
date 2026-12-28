@@ -25,6 +25,8 @@ dependencies = [
   "prometheus-client>=0.20",
   "numpy>=1.26",
   "requests>=2.32",
+  "onnxruntime>=1.18",
+  "tokenizers>=0.19",
 ]
 
 [project.optional-dependencies]
@@ -38,7 +40,7 @@ bench = [
   "pyarrow>=15",
 ]
 tracking = ["mlflow>=2.16"]
-quant = ["onnx>=1.16", "onnxruntime>=1.18"]
+quant = ["onnx>=1.16", "onnxruntime>=1.18", "huggingface-hub>=0.24"]
 load = ["locust>=2.31"]
 dev = [
   "pytest>=8.2",
@@ -52,6 +54,7 @@ dev = [
 
 [project.scripts]
 guardbench = "guardbench.cli:main"
+vigie-guard = "vigie.guard.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/vigie", "src/guardbench"]
